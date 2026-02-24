@@ -1,0 +1,19 @@
+import { Request, Response, NextFunction } from 'express'
+import { ZodSchema } from 'zod'
+
+type Target = 'body' | 'query' | 'params'
+
+export const validate =
+  (schema: ZodSchema, target: Target = 'body') =>
+  (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req[target])
+    if (!result.success) {
+      const issues = result.error.issues.map(i => ({
+        field: i.path.join('.'),
+        message: i.message,
+      }))
+      return _res.status(400).json({ error: 'validation failed', issues })
+    }
+    req[target] = result.data
+    next()
+  }
